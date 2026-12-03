@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+
+# Historical experiment manifests bind exact file bytes. Preserve existing
+# scientific sources, including historical CRLF files, without normalization.
+gar_models/** -text
+scripts/** -text
+tests/** -text
+cluster/** -text
+configs/** -text
+research/** -text
+reports/** -text

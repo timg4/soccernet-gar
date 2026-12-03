@@ -1,0 +1,4 @@
+# Data-free CPU checks. Training dependencies are documented in docs/SETUP.md.
+numpy>=1.26,<3
+PyYAML>=6,<7
+pytest>=8,<10

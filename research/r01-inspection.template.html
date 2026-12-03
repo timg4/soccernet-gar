@@ -1,0 +1,241 @@
+<section id="sngar-r01-inspection-20261029">
+  <style>
+    #sngar-r01-inspection-20261029 .pitch-host { width:100%; margin-block:12px; }
+    #sngar-r01-inspection-20261029 .pitch { display:block; width:100%; overflow:hidden; }
+    #sngar-r01-inspection-20261029 .pitch text { fill:var(--foreground); font-size:12px; }
+    #sngar-r01-inspection-20261029 .series-key { display:inline-flex; align-items:center; gap:6px; }
+    #sngar-r01-inspection-20261029 .series-key svg { width:18px; height:18px; flex-shrink:0; }
+    #sngar-r01-inspection-20261029 .observation { margin-block:12px; }
+    #sngar-r01-inspection-20261029 .meta { margin-block:8px; overflow-wrap:anywhere; }
+    #sngar-r01-inspection-20261029 [hidden] { display:none; }
+  </style>
+  <h2>R01 · Drei Trainingsszenen</h2>
+  <div class="viz-controls">
+    <label class="form-label">Beispiel
+      <select class="form-select" data-role="clip" aria-label="Trackingclip auswählen"></select>
+    </label>
+    <label class="form-label">Deine Vermutung
+      <select class="form-select" data-role="guess" aria-label="Deine Einschätzung der Aktion">
+        <option value="">Noch offen</option><option>PASS</option><option>PLAYER SUCCESSFUL TACKLE</option>
+        <option>OUT</option><option>HEADER</option><option>THROW IN</option><option>CROSS</option>
+        <option>FREE KICK</option><option>SHOT</option><option>GOAL</option><option>HIGH PASS</option><option>Unklar</option>
+      </select>
+    </label>
+  </div>
+  <div class="meta text-small text-muted" data-role="meta"></div>
+  <div class="viz-row" aria-label="Legende">
+    <span class="series-key"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5" fill="var(--viz-series-1)"></circle></svg>Heim</span>
+    <span class="series-key"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3L15 14H3Z" fill="var(--viz-series-2)"></path></svg>Gast</span>
+    <span class="series-key"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2L16 9L9 16L2 9Z" fill="var(--viz-series-3)"></path></svg>Ball</span>
+  </div>
+  <div class="text-small text-muted">Quelldaten: gefüllt = VISIBLE · hohl = ESTIMATED/UNKNOWN · Linien verbinden Messpunkte; keine Zwischenpositionen</div>
+  <div class="pitch-host"><svg class="pitch" role="img" aria-label="Spieler- und Ballpositionen aus Quelldaten, mit markierter Sichtbarkeitsqualität"></svg></div>
+  <div class="viz-row">
+    <button class="btn" type="button" data-role="previous" aria-label="Vorheriger Trackingframe">−1 Frame</button>
+    <button class="btn btn-primary" type="button" data-role="play">Abspielen</button>
+    <button class="btn" type="button" data-role="next" aria-label="Nächster Trackingframe">+1 Frame</button>
+  </div>
+  <label class="form-label"><span class="tabular-nums" data-role="frame-label"></span>
+    <input class="form-range" data-role="frame" type="range" min="0" max="15" step="1" value="0" aria-label="Trackingframe">
+  </label>
+  <div class="viz-controls">
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="trails"><span class="form-check-label">Messpunkte verbinden</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="numbers"><span class="form-check-label">Trikotnummern</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="zoom"><span class="form-check-label">Ballnähe</span></label>
+  </div>
+  <div class="meta text-small" data-role="detail" aria-live="polite"></div>
+  <div class="viz-row"><button class="btn" type="button" data-role="reveal">Label und Modelle aufdecken</button></div>
+  <div data-role="answers" hidden>
+    <table class="table table-sm" aria-label="Datensatzlabel und Modellvorhersagen">
+      <thead><tr><th>Quelle</th><th>Aktion</th><th class="text-end">Softmax</th></tr></thead>
+      <tbody data-role="answer-rows"></tbody>
+    </table>
+    <div class="text-small text-muted">Softmax-Werte sind nicht kalibriert. Beide Vorhersagen stammen aus spielgetrennter äußerer Bewertung.</div>
+  </div>
+  <div class="observation">
+    <label class="form-label">Was fällt dir auf?
+      <textarea class="form-control" data-role="note" rows="2" placeholder="Zum Beispiel: Ballkontakt, Annäherung zweier Spieler, unklare Flugbahn …"></textarea>
+    </label>
+  </div>
+  <button class="btn btn-primary" type="button" data-role="discuss">Diesen Clip gemeinsam besprechen</button>
+  <div class="meta text-small" data-role="feedback" aria-live="polite"></div>
+  <script type="application/json" data-role="payload">__R01_PAYLOAD__</script>
+  <script>
+  (() => {
+    const root = document.getElementById('sngar-r01-inspection-20261029');
+    const get = role => root.querySelector('[data-role="' + role + '"]');
+    const data = JSON.parse(get('payload').textContent);
+    const clips = data.clips;
+    const svg = root.querySelector('.pitch');
+    const ns = 'http://www.w3.org/2000/svg';
+    const color = team => 'var(--viz-series-' + ({home:1,away:2,ball:3}[team]) + ')';
+    let state = {clip:0,frame:0,guess:'',note:'',revealed:false,trails:false,numbers:false,zoom:false};
+    let timer = null;
+    let playback = false;
+    let focused = null;
+    let geometry = null;
+    clips.forEach((clip,i) => {
+      const option = document.createElement('option');
+      option.value = String(i); option.textContent = String(i+1).padStart(2,'0') + ' · ' + clip.title;
+      get('clip').appendChild(option);
+    });
+    function clip() { return clips[state.clip]; }
+    function restore(saved) {
+      const model = saved && (saved.modelContent || saved);
+      const privateState = saved && saved.privateContent;
+      if (!model || model.viewer_id !== root.id) return;
+      const index = clips.findIndex(c => c.id === model.clip_id);
+      if (index < 0) return;
+      state.clip = index; state.frame = Math.max(0,Math.min(15,Number(model.frame)||0));
+      state.guess = typeof model.guess === 'string' ? model.guess : '';
+      state.note = typeof model.observation === 'string' ? model.observation : '';
+      state.revealed = Boolean(model.revealed);
+      if (privateState) ['trails','numbers','zoom'].forEach(k => {
+        if (typeof privateState[k] === 'boolean') state[k] = privateState[k];
+      });
+    }
+    function persist() {
+      if (!window.openai || !window.openai.setWidgetState) return;
+      window.openai.setWidgetState({modelContent:{viewer_id:root.id,clip_id:clip().id,frame:state.frame,
+        guess:state.guess,observation:state.note,revealed:state.revealed},
+        privateContent:{trails:state.trails,numbers:state.numbers,zoom:state.zoom}}).catch(() => {});
+    }
+    function stop(save=false) {
+      if (timer !== null) clearTimeout(timer);
+      timer = null; playback = false; get('play').textContent = state.frame === 15 ? 'Noch einmal' : 'Abspielen';
+      if (save) persist();
+    }
+    function element(tag,attributes={},parent=svg) {
+      const node = document.createElementNS(ns,tag);
+      for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,String(value));
+      parent.appendChild(node); return node;
+    }
+    function draw() {
+      const width = Math.max(240,root.querySelector('.pitch-host').getBoundingClientRect().width);
+      const height = Math.max(220,Math.min(460,width*.64));
+      svg.setAttribute('viewBox','0 0 '+width+' '+height); svg.setAttribute('height',String(height));
+      svg.replaceChildren();
+      const frame = clip().frames[state.frame];
+      const all = clip().frames.flatMap(f => f.objects);
+      const ball = frame.objects.find(o => o.team === 'ball');
+      let cx=0,cy=0,halfX=Math.max(57,...all.map(p=>Math.abs(p.x)+3)),halfY=Math.max(38,...all.map(p=>Math.abs(p.y)+3));
+      if (state.zoom && ball) {cx=ball.x;cy=ball.y;halfX=22;halfY=15;}
+      const padding=12, scale=Math.min((width-2*padding)/(2*halfX),(height-2*padding)/(2*halfY));
+      const x=value=>width/2+(value-cx)*scale, y=value=>height/2-(value-cy)*scale;
+      geometry={x,y,width,height};
+      const title = element('title'); title.textContent = 'Clip '+(state.clip+1)+', Frame '+(state.frame+1)+': '+frame.objects.length+' vorhandene Positionen';
+      const defs=element('defs');const clipping=element('clipPath',{id:root.id+'-plot'},defs);
+      element('rect',{x:0,y:0,width,height},clipping);
+      const field=element('g',{'clip-path':'url(#'+root.id+'-plot)','fill':'none','stroke':'var(--border)','stroke-width':1.2});
+      element('rect',{x:x(-52.5),y:y(34),width:105*scale,height:68*scale},field);
+      element('line',{x1:x(0),y1:y(-34),x2:x(0),y2:y(34)},field);
+      element('circle',{cx:x(0),cy:y(0),r:9.15*scale},field);
+      for (const side of [-1,1]) {
+        element('rect',{x:x(side===-1?-52.5:36),y:y(20.16),width:16.5*scale,height:40.32*scale},field);
+        element('rect',{x:x(side===-1?-52.5:47),y:y(9.16),width:5.5*scale,height:18.32*scale},field);
+        element('line',{x1:x(side*52.5),y1:y(-3.66),x2:x(side*52.5),y2:y(3.66),'stroke':'var(--muted-foreground)','stroke-width':2},field);
+      }
+      const group=element('g',{'clip-path':'url(#'+root.id+'-plot)'});
+      if (state.trails && state.frame>0) {
+        const identities = new Set(clip().frames.slice(0,state.frame+1).flatMap(f=>f.objects.map(p=>p.id)));
+        for (const id of identities) {
+          let previous=null;
+          for (let i=0;i<=state.frame;i++) {
+            const object=clip().frames[i].objects.find(p=>p.id===id);
+            if (!object) {previous=null;continue;}
+            if(previous){
+              const estimated=previous.visibility!=='VISIBLE'||object.visibility!=='VISIBLE';
+              element('path',{d:'M'+x(previous.x)+' '+y(previous.y)+' L'+x(object.x)+' '+y(object.y),fill:'none',stroke:color(object.team),'stroke-width':object.team==='ball'?2.5:1.2,'stroke-dasharray':estimated?'4 4':'none',opacity:object.team==='ball'?.85:.28},group);
+            }
+            previous=object;
+          }
+        }
+      }
+      const sorted=[...frame.objects].sort((a,b)=>(a.team==='ball')-(b.team==='ball'));
+      for (const object of sorted) {
+        const px=x(object.x),py=y(object.y);
+        if (px < -10 || px > width+10 || py < -10 || py > height+10) continue;
+        const mark=element('g',{'data-entity':object.id},group);
+        if (focused === object.id) element('circle',{cx:px,cy:py,r:10,fill:'none',stroke:'var(--foreground)','stroke-width':1.5},mark);
+        const attributes={fill:object.visibility==='VISIBLE'?color(object.team):'none',stroke:color(object.team),'stroke-width':1.5};
+        if (object.team==='home') element('circle',{cx:px,cy:py,r:5,...attributes},mark);
+        else if (object.team==='away') element('path',{d:`M${px} ${py-6}L${px+6} ${py+5}H${px-6}Z`,...attributes},mark);
+        else element('path',{d:`M${px} ${py-7}L${px+7} ${py}L${px} ${py+7}L${px-7} ${py}Z`,...attributes},mark);
+        const teamLabel={home:'Heim',away:'Gast',ball:'Ball'}[object.team];
+        const tooltip=teamLabel+(object.number?' '+object.number:'')+' · x='+object.x.toFixed(2)+' · y='+object.y.toFixed(2)+(object.z!==undefined&&object.z!==null?' · z='+object.z.toFixed(2):'')+' · Quelle: '+(object.visibility||'UNKNOWN')+(object.confidence?' · Konfidenzflag: '+object.confidence:'');
+        const hit=element('circle',{cx:px,cy:py,r:16,fill:'transparent','data-tooltip':tooltip,'aria-label':tooltip,class:'cursor-interaction'},mark);
+        hit.addEventListener('click',()=>{focused=object.id;get('detail').textContent=tooltip;draw();});
+        if (state.numbers && object.team!=='ball') {
+          const text=element('text',{x:Math.max(14,Math.min(width-14,px+8)),y:Math.max(14,Math.min(height-6,py-7))},group);
+          text.textContent=object.number;
+        }
+        if (object.team==='ball') {
+          const text=element('text',{x:Math.max(15,Math.min(width-28,px+10)),y:Math.max(14,Math.min(height-6,py+15))},group);
+          text.textContent='Ball';
+        }
+      }
+      if (frame.objects.length===0) {
+        const empty=element('text',{x:width/2,y:height/2,'text-anchor':'middle'});empty.textContent='Keine beobachteten Positionen in diesem Frame';
+      }
+    }
+    function sync() {
+      get('clip').value=String(state.clip);get('guess').value=state.guess;get('note').value=state.note;
+      get('frame').value=String(state.frame);
+      ['trails','numbers','zoom'].forEach(k=>get(k).checked=state[k]);
+      get('answers').hidden=!state.revealed;
+      get('reveal').textContent=state.revealed?'Label und Modelle ausblenden':'Label und Modelle aufdecken';
+      const quality={VISIBLE:0,ESTIMATED:0,UNKNOWN:0,missing:0};
+      for(const f of clip().frames){const b=f.objects.find(o=>o.team==='ball');if(!b)quality.missing++;else quality[b.visibility==='VISIBLE'?'VISIBLE':b.visibility==='ESTIMATED'?'ESTIMATED':'UNKNOWN']++;}
+      get('meta').textContent=clip().id+' · Ball: '+quality.VISIBLE+' VISIBLE / '+quality.ESTIMATED+' ESTIMATED / '+quality.missing+' fehlt'+(quality.UNKNOWN?' / '+quality.UNKNOWN+' UNKNOWN':'')+' · Feld schematisch';
+      const frames=clip().frames,frame=frames[state.frame],firstTime=frames.find(f=>f.time_ms!==null)?.time_ms;
+      const seconds=frame.time_ms!==null&&firstTime!==undefined?((frame.time_ms-firstTime)/1000).toFixed(2)+' s':'Zeit fehlt';
+      const ball=frame.objects.find(p=>p.team==='ball');
+      get('frame-label').textContent='Frame '+(state.frame+1)+'/16 · '+seconds+' · Quellframe '+frame.frame_num+' · '+(ball&&ball.z!==null?'Ballhöhe '+ball.z.toFixed(2)+' m · '+(ball.visibility||'UNKNOWN'):'Ballhöhe fehlt');
+      get('previous').disabled=state.frame===0;get('next').disabled=state.frame===15;
+      get('answer-rows').replaceChildren();
+      if (state.revealed) {
+        const values=[['Datensatzlabel',clip().truth,'—'],['Punktweiser Relationszweig',clip().predictions.pointwise.label,(100*clip().predictions.pointwise.confidence).toFixed(1)+' %'],['Zeitlicher Relationszweig',clip().predictions.temporal.label,(100*clip().predictions.temporal.confidence).toFixed(1)+' %']];
+        for (const row of values) {
+          const tr=document.createElement('tr');row.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i===2)td.className='text-end tabular-nums';tr.appendChild(td);});get('answer-rows').appendChild(tr);
+        }
+      }
+      if (!focused) get('detail').textContent=frame.objects.length+' vorhandene Positionen · Quellzeit '+frame.time_ms+' ms';
+      if (!playback) get('play').textContent=state.frame===15?'Noch einmal':'Abspielen';
+      draw();
+    }
+    function tick() {
+      if (!playback) return;
+      if (state.frame>=clip().frames.length-1) {stop(true);return;}
+      const frames=clip().frames,a=frames[state.frame].time_ms,b=frames[state.frame+1].time_ms;
+      const delay=a!==null&&b!==null&&b>a?Math.min(1500,Math.max(80,b-a)):300;
+      timer=setTimeout(()=>{state.frame++;focused=null;sync();tick();},delay);
+    }
+    get('play').addEventListener('click',()=>{
+      if (playback) {stop(true);return;}
+      if (state.frame===15) state.frame=0;
+      playback=true;get('play').textContent='Pause';sync();tick();
+    });
+    get('frame').addEventListener('input',()=>{stop();state.frame=Number(get('frame').value);focused=null;sync();persist();});
+    for (const [role,delta] of [['previous',-1],['next',1]]) get(role).addEventListener('click',()=>{stop();state.frame=Math.max(0,Math.min(15,state.frame+delta));focused=null;sync();persist();});
+    get('clip').addEventListener('change',()=>{stop();state.clip=Number(get('clip').value);state.frame=0;state.guess='';state.note='';state.revealed=false;focused=null;get('feedback').textContent='';sync();persist();});
+    get('guess').addEventListener('change',()=>{state.guess=get('guess').value;persist();});
+    get('note').addEventListener('input',()=>{state.note=get('note').value;persist();});
+    ['trails','numbers','zoom'].forEach(k=>get(k).addEventListener('change',()=>{state[k]=get(k).checked;draw();persist();}));
+    get('reveal').addEventListener('click',()=>{state.revealed=!state.revealed;sync();persist();});
+    get('discuss').addEventListener('click',async()=>{
+      stop(true);const button=get('discuss');
+      const prompt='Lass uns den echten SoccerNet-Trackingclip '+clip().id+' aus unserem R01-Vergleich besprechen (Frame '+(state.frame+1)+'/16). Meine Vermutung: '+(state.guess||'noch offen')+'. Meine Beobachtung: '+(state.note||'noch keine Notiz')+'. '+(state.revealed?'Datensatzlabel und Modellvorhersagen wurden bereits aufgedeckt.':'Ich habe Label und Vorhersagen noch nicht aufgedeckt; führe mich zunächst mit Beobachtungsfragen durch die Szene, ohne die Lösung sofort zu verraten.')+' Bitte beziehe dich auf runs/r01-results-20261029/inspection-clips.json und beachte die Quellflags VISIBLE/ESTIMATED sowie fehlende Positionen. Gleiche Koordinaten sind kein unabhängiger Nachweis der Video-Geometrie. Wir wollen beobachtbare Bewegung, Quellenqualität und Modellentscheidung auseinanderhalten. Starte keinen neuen Trainingsversuch.';
+      if (!window.openai || !window.openai.sendFollowUpMessage) {get('feedback').textContent='Schreib im Chat: „Clip '+clip().id+' besprechen: '+(state.note||state.guess||'Was siehst du?')+'“';return;}
+      button.disabled=true;
+      try {await window.openai.sendFollowUpMessage({prompt,title:'Diesen Trackingclip gemeinsam untersuchen'});get('feedback').textContent='Die gemeinsame Analyse wurde angefragt.';}
+      catch (_) {get('feedback').textContent='Du kannst deine Beobachtung auch direkt im Chat schicken.';}
+      finally {button.disabled=false;}
+    });
+    restore(window.openai && window.openai.widgetState);
+    window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState){stop();restore(event.detail.globals.widgetState);sync();}});
+    new ResizeObserver(draw).observe(root.querySelector('.pitch-host'));
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(true);});
+    sync();
+  })();
+  </script>
+</section>

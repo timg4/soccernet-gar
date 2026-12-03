@@ -1,0 +1,162 @@
+<div id="gar-density-20261027">
+  <style>
+    #gar-density-20261027 .density-layout {display:grid; gap:12px;}
+    #gar-density-20261027 .density-pitch {width:100%;display:block;overflow:hidden;}
+    #gar-density-20261027 .density-pitch text {fill:var(--foreground);font-size:12px;font-weight:400;}
+    #gar-density-20261027 .density-controls {display:grid;gap:8px;}
+    #gar-density-20261027 .density-detail {min-height:2.6em;}
+    #gar-density-20261027 .density-legend {display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+    #gar-density-20261027 .density-swatch {display:inline-block;width:10px;height:10px;margin-right:4px;}
+    #gar-density-20261027 .density-home {background:var(--viz-series-1);border-radius:50%;}
+    #gar-density-20261027 .density-away {background:var(--viz-series-2);}
+    #gar-density-20261027 .density-mono {font-variant-numeric:tabular-nums;}
+  </style>
+  <div class="density-layout">
+    <h3>Mehr Zeitpunkte, gleiche Szene · train_025108</h3>
+    <div class="viz-controls">
+      <label class="form-label">Zeitliche Auflösung
+        <select class="form-select" data-density-source aria-label="Zeitliche Auflösung">
+          <option value="sampled">16 ursprüngliche Zeitpunkte</option>
+          <option value="dense" selected>136 Quellframes · gleicher Zeitraum</option>
+        </select>
+      </label>
+    </div>
+    <div class="density-controls">
+      <label class="form-label" for="gar-density-time">Zeitpunkt <span data-density-time class="density-mono"></span></label>
+      <input id="gar-density-time" class="form-range" data-density-slider type="range" min="0" max="135" step="1" value="108" aria-label="Quellframe innerhalb des gemeinsamen Zeitfensters">
+      <div class="viz-row">
+        <button class="btn" data-density-prev type="button">Zurück</button>
+        <button class="btn" data-density-next type="button">Weiter</button>
+        <span data-density-index class="text-small density-mono"></span>
+      </div>
+    </div>
+    <svg class="density-pitch" data-density-pitch role="img" aria-label="Originale Ball- und Spielerpositionen im ausgewählten Quellframe"></svg>
+    <div class="density-legend text-small">
+      <span><span class="density-swatch density-home"></span>Heim · Kreis</span>
+      <span><span class="density-swatch density-away"></span>Gast · Quadrat</span>
+      <span>◆ Ball</span>
+      <span>Gefüllt: VISIBLE · hohl: ESTIMATED · gestrichelt: unbekannt</span>
+    </div>
+    <div data-density-detail class="density-detail text-small" aria-live="polite"></div>
+    <div data-density-roles class="text-small"></div>
+    <label class="form-label">Deine Beobachtung
+      <textarea class="form-control" data-density-note rows="2" aria-label="Deine Beobachtung zur Bewegung und zur Verlässlichkeit der Positionen"></textarea>
+    </label>
+    <div class="viz-row">
+      <button class="btn btn-primary" data-density-discuss type="button">Diesen Zeitpunkt gemeinsam besprechen</button>
+      <span data-density-feedback class="text-small" aria-live="polite"></span>
+    </div>
+    <span class="text-small text-muted">Native Koordinaten und Quellflags · keine Zwischenpositionen · Spielfeldausschnitt schematisch · Labels und Modellvorhersagen ausgeblendet</span>
+  </div>
+  <script type="application/json" data-density-data>__GAR_DENSITY_PAYLOAD__</script>
+  <script>
+  (() => {
+    const root=document.getElementById('gar-density-20261027');
+    const data=JSON.parse(root.querySelector('[data-density-data]').textContent);
+    const query=s=>root.querySelector(`[data-density-${s}]`);
+    const svg=query('pitch'), source=query('source'), slider=query('slider'), note=query('note');
+    const viewerId='sngar-density-20261027';
+    let state={viewer_id:viewerId,clip_id:data.id,source:'dense',frame:108,observation:''};
+    function restore(value) {
+      const v=value?.modelContent || value;
+      if(v?.viewer_id!==viewerId || v.clip_id!==data.id)return;
+      state={...state,source:v.source==='sampled'?'sampled':'dense',frame:Math.max(0,Math.min(135,Number.isInteger(v.frame)?v.frame:108)),observation:typeof v.observation==='string'?v.observation.slice(0,4000):''};
+      if(state.source==='sampled')state.frame=Math.round(state.frame/9)*9;
+    }
+    restore(window.openai?.widgetState);
+    function save() {
+      if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{...state},privateContent:null}).catch(()=>{});
+    }
+    const ns='http://www.w3.org/2000/svg';
+    function el(tag,attrs={},text='') {
+      const node=document.createElementNS(ns,tag);
+      Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));
+      if(text)node.textContent=text;
+      return node;
+    }
+    function row() {return state.source==='sampled'?data.sampled[state.frame/9]:data.dense[state.frame];}
+    const all=data.dense.flatMap(r=>r.objects).filter(o=>Number.isFinite(o.x)&&Number.isFinite(o.y));
+    const xMin=Math.min(...all.map(o=>o.x-3)), xMax=Math.max(...all.map(o=>o.x+3));
+    const yMin=Math.min(...all.map(o=>o.y-3)), yMax=Math.max(...all.map(o=>o.y+3));
+    function draw() {
+      const r=row(), width=Math.max(280,svg.getBoundingClientRect().width||700);
+      const margin=16,scale=(width-2*margin)/(xMax-xMin),height=(yMax-yMin)*scale+2*margin;
+      svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+      svg.replaceChildren();
+      const X=x=>margin+(x-xMin)*scale,Y=y=>margin+(yMax-y)*scale;
+      svg.append(el('title',{},`Clip ${data.id}, ${r.time} Millisekunden, ${state.source==='dense'?'dichte Quelle':'alte Zeitpunkte'}`));
+      const field=el('g',{fill:'none',stroke:'var(--border)','stroke-width':1});
+      field.append(el('rect',{x:X(-52.5),y:Y(34),width:105*scale,height:68*scale}));
+      field.append(el('path',{d:`M ${X(0)} ${Y(-34)} L ${X(0)} ${Y(34)}`}));
+      field.append(el('circle',{cx:X(0),cy:Y(0),r:9.15*scale}));
+      for(const side of [-1,1]){
+        const start=side<0?-52.5:36;
+        field.append(el('rect',{x:X(start),y:Y(20.16),width:16.5*scale,height:40.32*scale}));
+      }
+      svg.append(field);
+      const ordered=[...r.objects.filter(o=>o.team!=='ball'),...r.objects.filter(o=>o.team==='ball')];
+      for(const o of ordered){
+        if(!Number.isFinite(o.x)||!Number.isFinite(o.y))continue;
+        const color=o.team==='home'?'var(--viz-series-1)':o.team==='away'?'var(--viz-series-2)':'var(--foreground)';
+        const radius=o.team==='ball'?6:5;
+        const attrs={fill:o.flag==='VISIBLE'?color:'var(--background)',stroke:color,'stroke-width':o.team==='ball'?2:1.7,
+          'stroke-dasharray':['VISIBLE','ESTIMATED'].includes(o.flag)?'none':'2 2',
+          'data-tooltip':`${o.team==='ball'?'Ball':(o.team==='home'?'Heim':'Gast')+' '+o.number} · ${o.flag}${o.confidence?' · '+o.confidence:''} · x ${o.x} m · y ${o.y} m${o.z==null?'':' · z '+o.z+' m'}`};
+        let mark;
+        if(o.team==='away')mark=el('rect',{...attrs,x:X(o.x)-radius,y:Y(o.y)-radius,width:radius*2,height:radius*2});
+        else if(o.team==='ball')mark=el('path',{...attrs,d:`M ${X(o.x)} ${Y(o.y)-radius} l ${radius} ${radius} l ${-radius} ${radius} l ${-radius} ${-radius} Z`});
+        else mark=el('circle',{...attrs,cx:X(o.x),cy:Y(o.y),r:radius});
+        svg.append(mark);
+      }
+      const ball=r.objects.find(o=>o.team==='ball'&&Number.isFinite(o.x)&&Number.isFinite(o.y));
+      if(ball){
+        const tx=X(ball.x)<width/2?X(ball.x)+11:X(ball.x)-11;
+        const label=el('text',{x:tx,y:Math.max(14,Y(ball.y)-11),'text-anchor':X(ball.x)<width/2?'start':'end'},'Ball');
+        svg.append(label);
+      }
+    }
+    function render() {
+      source.value=state.source;slider.value=String(state.frame);slider.step=state.source==='sampled'?'9':'1';
+      note.value=state.observation;
+      const r=row(), ball=r.objects.find(o=>o.team==='ball');
+      query('time').textContent=`${((r.time-data.start)/1000).toFixed(4)} s`;
+      query('index').textContent=`Quellindex ${state.frame}/135 · Frame ${r.frame}`;
+      query('prev').disabled=state.frame===0;query('next').disabled=state.frame===135;
+      const same=state.source==='dense'&&state.frame>0&&JSON.stringify(data.dense[state.frame-1].objects)===JSON.stringify(r.objects);
+      const available=state.source==='dense'?` · tracking_valid=${r.valid}`:'';
+      const ballText=ball?`Ball ${ball.flag} · Höhe ${ball.z==null?'fehlt':ball.z+' m'}`:'Ball fehlt';
+      query('detail').textContent=ballText+available+(same?' · gleiche Objektwerte wie im vorigen Quellframe':'');
+      if(state.frame%9===0){
+        const a=data.sampled[state.frame/9],b=data.dense[state.frame];
+        const count=q=>q.objects.filter(o=>o.team!=='ball'&&o.role!=null&&o.role!=='').length;
+        query('roles').textContent=`Rollen am gleichen Zeitpunkt: alte Datei ${count(a)}/22 · dichte Datei ${count(b)}/22`;
+      }else query('roles').textContent='Zusätzlicher Zeitpunkt zwischen zwei alten Ankern';
+      draw();
+    }
+    function change(frame){state.frame=Math.max(0,Math.min(135,frame));render();save();}
+    source.addEventListener('change',()=>{
+      state.source=source.value;
+      if(state.source==='sampled')state.frame=Math.round(state.frame/9)*9;
+      render();save();
+    });
+    slider.addEventListener('input',()=>change(Number(slider.value)));
+    query('prev').addEventListener('click',()=>change(state.frame-(state.source==='sampled'?9:1)));
+    query('next').addEventListener('click',()=>change(state.frame+(state.source==='sampled'?9:1)));
+    note.addEventListener('input',()=>{state.observation=note.value.slice(0,4000);save();});
+    query('discuss').addEventListener('click',async()=>{
+      const r=row();
+      if(!window.openai?.sendFollowUpMessage){query('feedback').textContent='Bitte Beobachtung und Quellindex direkt im Chat nennen.';return;}
+      try{
+        await window.openai.sendFollowUpMessage({title:'Tracking-Beobachtung besprechen',prompt:`Lass uns den bekannten TRAIN-Clip ${data.id} gemeinsam besprechen. Ansicht: ${state.source}, Quellindex ${state.frame}, native FrameNum ${r.frame}, videoTimeMs ${r.time}. Meine Beobachtung: ${state.observation||'(noch keine Notiz)'}. Bitte prüfe Bewegung, Quellflags und Ballhöhe; nicht automatisch als Leistungsnachweis oder neuen Trainingsauftrag behandeln.`});
+        query('feedback').textContent='Beobachtung übergeben.';
+      }catch{query('feedback').textContent='Bitte Beobachtung und Quellindex direkt im Chat nennen.';}
+    });
+    window.addEventListener('openai:set_globals',event=>{
+      const v=event.detail?.globals?.widgetState;
+      if(v){restore(v);render();}
+    });
+    new ResizeObserver(draw).observe(svg);
+    render();
+  })();
+  </script>
+</div>
