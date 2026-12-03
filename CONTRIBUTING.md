@@ -1,23 +1,23 @@
-# Weiterentwicklung
+# Contributing
 
-Eine Änderung sollte eine konkrete Hypothese prüfen. Vor einem Trainingsvergleich Eingaben, Kontrollmodell, Spieltrennung, veränderten Modellteil, Parameterzahl, Ressourcenbudget und Erfolgskriterien festlegen. Werden Nachbargraph, Features und zeitlicher Readout gleichzeitig geändert, lässt sich ein Unterschied schwer zuordnen.
+Each change should test a specific hypothesis. Before a training comparison, define the inputs, control model, game splits, changed component, parameter count, resource budget, and success criteria. Changing graph edges, features, and temporal pooling at once makes the result difficult to attribute.
 
-Bei Featureänderungen die Berechnung mit Einheiten, Skalierung, fehlenden Werten und Tensorformen beschreiben. Die acht ursprünglichen Merkmale und deren Platzhaltersemantik sind in `TECHNISCHE_PIPELINE.md` dokumentiert. Eine bereinigte Behandlung fehlender Werte ist eine eigene Änderung, keine beiläufige Reparatur der Kontrolle.
+For feature changes, describe the formula, units, scaling, missing values, and tensor shapes. The original eight channels and their sentinel behavior are documented in [Architecture](docs/ARCHITECTURE.md). Cleaning up missing-value handling is a separate intervention, not an incidental fix to the control.
 
-Vor einer Ergebnisinterpretation prüfen:
+Before interpreting a result, check:
 
-- gleiche Eingabe-IDs und getrennte Spiele für Training, Auswahl und Bewertung;
-- passende Modellfactory und SUM-/MEAN-Operatoren beim Laden;
-- semantische Klassenreihenfolge und vollständige Klassenvektoren;
-- Quellen-/Gewichteprüfsummen und Reproduktion der eigenen Auswahlvorhersagen;
-- Balanced Accuracy, Zähler und Recall/Precision/F1 aller zehn Klassen;
-- einzelne Folds und spielweise Unsicherheit zusätzlich zum gepoolten Wert.
+- identical input IDs and disjoint games for training, selection, and assessment;
+- the correct model factory and SUM/MEAN operators when loading weights;
+- semantic class order and complete probability vectors;
+- source and checkpoint hashes, plus reproduction of the selected historical predictions;
+- balanced accuracy, support, recall, precision, and F1 for all ten classes;
+- individual folds and game-level uncertainty alongside pooled metrics.
 
-Historische Quellarchive werden über exakte Bytes gebunden. Deshalb unterbindet `.gitattributes` eine automatische Zeilenendennormalisierung der wissenschaftlichen Quellen. Neue Slurm-Skripte mit LF speichern. Ein Replayfehler wird nicht durch Lockerung seiner vorab festgelegten Toleranz behoben.
+Historical source archives bind exact file bytes. `.gitattributes` therefore disables automatic line-ending normalization for scientific sources. Save new Slurm scripts with LF endings. Do not resolve a replay failure by relaxing its predeclared tolerance.
 
 ```bash
 python -m pytest
 python -m compileall -q gar_models scripts tests
 ```
 
-Diese datenfreien Checks vor einer Änderung einordnen; ein neues Modell braucht zusätzlich sinnvolle Integrations- und GPU-Prüfungen. Keine Datensätze, Videos, Checkpoints, Tokens oder persönliche Clusterkonfigurationen committen. Neue Experimente verwenden spielgetrennte TRAIN-Daten; der Leaderboardwert steuert keine nachträgliche Schwellen- oder Mischungssuche.
+These data-free checks have a limited scope; a new model also needs appropriate integration and GPU checks. Do not commit datasets, videos, checkpoints, tokens, or personal cluster configurations. Use game-disjoint TRAIN data for new experiments. Leaderboard feedback must not drive post-hoc threshold or ensemble-weight searches.

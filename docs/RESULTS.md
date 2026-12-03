@@ -1,74 +1,74 @@
-# Versuchsbilanz
+# Experiment results
 
-Letzter abgeschlossener Forschungsstand: 12. November 2026. Die übernommene Lösung bleibt die feste SUM/MEAN-Mischung. Negative Versuche sind hier aufgeführt, damit sie bei der Weiterentwicklung berücksichtigt werden.
+Last completed research block: November 12, 2026. The adopted method remains the fixed SUM/MEAN ensemble. This record includes unsuccessful extensions so that future work can build on what was actually tested.
 
-## Entwicklungsvergleich
+## Development comparisons
 
-Die drei äußeren Folds decken zusammen 62.159 TRAIN-Clips aus 45 Spielen ab. Pro Fold werden 24 Spiele zum Training, sechs zur inneren Auswahl und 15 zur äußeren Bewertung verwendet. Die Spielgruppen sind innerhalb eines Folds getrennt. Nach wiederholter Forschung sind diese Spiele bekannte Entwicklungsevidenz.
+Three outer folds together cover 62,159 TRAIN clips from 45 games. Each fold uses 24 games for training, six for inner selection, and 15 for outer assessment, with disjoint game groups. After repeated experimentation, these are known development games.
 
-Alle folgenden Zahlen sind Balanced Accuracy in Prozent, soweit nicht anders angegeben:
+All values below are balanced accuracy percentages unless stated otherwise:
 
-| Versuch | Vergleich | Ergebnis |
+| Experiment | Comparison | Result |
 | --- | --- | --- |
-| G01 | BA- statt Loss-basierter Checkpointauswahl | 77,1285 vs. 76,2169; positiver gepoolter Unterschied, Spielbootstrapintervall enthält null |
-| R01 | Zeitlicher relationaler Zusatzpfad | 75,5055 vs. Originalkontrolle 77,1285; nicht übernommen |
-| G02 | Fehlende taktische Rollen ergänzen | 71,9068 vs. 77,1285; nicht übernommen |
-| G03 | Nachbarnachrichten mitteln statt summieren | 77,4491 vs. 77,1285; nur ein Fold positiv, kein robuster Einzelsieger |
-| G04 | Feste 50/50-Mischung aus SUM und MEAN | **78,4834 vs. 77,1285**, alle drei Folds positiv; übernommen |
-| G06 | Geometrische Gewichtung mit 81 Zusatzparametern | 77,9085 vs. Zero-Kontrolle 77,2604; nur ein Fold positiv, Kriterium verfehlt |
-| G07 | Zusätzliche Kante vom nächsten Gegner innerhalb von 5 m | 76,3327 vs. 77,1285; alle drei Folds negativ |
-| G08 | Räumlicher Attention-Readout mit 64 Zusatzparametern | 77,3542 vs. frischer Uniform-Kontrolle 77,6150; zusätzlich Kontrollidentität verletzt, nur beschreibend |
-| G09 | Lokaler Ball-/Teamzweig mit zeitlicher Faltung | 76,7746 vs. 77,1285; nicht übernommen |
+| G01 | BA-based instead of loss-based checkpoint selection | 77.1285 vs. 76.2169; positive pooled difference, game-bootstrap interval includes zero |
+| R01 | Temporal relational branch | 75.5055 vs. original control 77.1285; not adopted |
+| G02 | Complete missing tactical roles | 71.9068 vs. 77.1285; not adopted |
+| G03 | Average rather than sum neighbor messages | 77.4491 vs. 77.1285; only one positive fold, no robust single-model winner |
+| G04 | Fixed 50/50 SUM/MEAN ensemble | **78.4834 vs. 77.1285**, all three folds positive; adopted |
+| G06 | Geometry weighting with 81 extra parameters | 77.9085 vs. zero control 77.2604; only one positive fold, criterion not met |
+| G07 | Add an edge from the nearest opponent within 5 m | 76.3327 vs. 77.1285; all three folds negative |
+| G08 | Spatial attention readout with 64 extra parameters | 77.3542 vs. fresh uniform control 77.6150; control identity also failed, descriptive only |
+| G09 | Local ball/team branch with temporal convolution | 76.7746 vs. 77.1285; not adopted |
 
-Das beschreibende 95-%-Spielbootstrapintervall für G04−SUM beträgt [+0,3678; +2,4312] Prozentpunkte. Es berücksichtigt die Unsicherheit der vorhandenen spielweisen Vorhersagen, nicht sämtliche Unsicherheit durch erneutes Training oder adaptive Modellwahl.
+The descriptive 95% game-bootstrap interval for G04 minus SUM is [+0.3678, +2.4312] percentage points. It captures uncertainty in the fixed game-level predictions, not all uncertainty from retraining or adaptive model selection.
 
-## Stabilität der festen Mischung
+## Stability of the fixed ensemble
 
-| Seed | SUM | MEAN | Mischung | Mischung−SUM, Prozentpunkte |
+| Seed | SUM | MEAN | Ensemble | Ensemble minus SUM, percentage points |
 | --- | ---: | ---: | ---: | ---: |
-| 42 | 77,1285 | 77,4491 | 78,4834 | +1,3550 |
-| 43 | 77,8942 | 76,8548 | 78,4862 | +0,5920 |
-| 44 | 77,5567 | 77,4769 | 77,9690 | +0,4123 |
+| 42 | 77.1285 | 77.4491 | 78.4834 | +1.3550 |
+| 43 | 77.8942 | 76.8548 | 78.4862 | +0.5920 |
+| 44 | 77.5567 | 77.4769 | 77.9690 | +0.4123 |
 
-Beide zusätzlichen Seeds erfüllen das vorab festgelegte Kriterium aus positiver gepoolter Differenz und mindestens zwei positiven Folds. Ihre Spielbootstrapintervalle enthalten null. Es wurde kein Ensemble über Seeds getestet und kein günstiger Seed nachträglich ausgewählt.
+Both additional seeds meet the predeclared stability criterion: a positive pooled difference and at least two positive folds. Their game-bootstrap intervals include zero. No ensemble across seeds was tested, and no favorable seed was selected afterward.
 
-Die Mischung senkt den TACKLE-Recall in allen drei Seeds, während TACKLE-Precision und F1 steigen. Bei Seed 42 sinken die richtigen TACKLE von 4.429 auf 4.220 bei insgesamt 7.716 Fällen. Der BA-Gewinn ist deshalb kein allgemeiner Gewinn für Zweikampferkennung.
+The ensemble reduces TACKLE recall in all three seeds while improving TACKLE precision and F1. For seed 42, correct TACKLE predictions fall from 4,429 to 4,220 out of 7,716 examples. The BA gain is therefore not a general improvement in tackle recognition.
 
-## Weitere verworfene Erweiterungen
+## Other unsuccessful extensions
 
-Ein Trajektorienzweig erzielte auf der bekannten offiziellen VALID 75,6697 % gegenüber 77,8711 % für seine Punktkontrolle. Diese Werte gehören nicht in die Tabelle der spielgetrennten Entwicklungsfolds.
+A trajectory branch scored 75.6697% on the known official VALID split, compared with 77.8711% for its pointwise control. These values do not belong in the table of game-disjoint development folds.
 
-Ein kontrollierter Ballflag-Vergleich erreichte intern 75,9808 % mit echten Qualitätsflags gegenüber 76,3991 % mit konstanten Zusatzkanälen. Quellflags enthalten Klasseninformation, lieferten in diesem Versuch aber keinen Zusatznutzen.
+A controlled ball-flag comparison scored 75.9808% internally with real quality flags versus 76.3991% with constant added channels. Source flags carry class information but did not provide an additional benefit in this experiment.
 
-Der G09-Zweikampfzweig ergänzte 2.272 Parameter: nach Ballnähe gewichtete Teamrepräsentationen, Ballrepräsentation, geometrische Skalarmerkmale und eine kleine zeitliche Faltung. Seine frische Originalkontrolle reproduzierte alle historischen E01-Klassenentscheidungen. Die BA sank um 0,3539 Prozentpunkte, TACKLE-Recall um 3,6029 Punkte. Auch die neue feste Paarvariante verlor gegen G04: 78,1750 vs. 78,4834 %. Das ist ein negativer Modellvergleich nach bestandenen technischen Kontrollen.
+The G09 duel branch added 2,272 parameters: ball-proximity-weighted team representations, a ball representation, geometric scalar features, and a small temporal convolution. Its fresh original control reproduced every historical E01 class decision. BA fell by 0.3539 percentage points and TACKLE recall by 3.6029 points. The new fixed ensemble also lost to G04: 78.1750 vs. 78.4834%. This was a negative model comparison after successful technical checks.
 
-## Was die Trackingdiagnose zeigt
+## Tracking diagnostics
 
-Eine vorab gewählte, nach Spielen und Klassen geschichtete Kohorte mit 847 bekannten TRAIN-Clips wurde zur Diagnose verwendet. In dieser Kohorte liegt der Ereignisanker bei Bild 9. Die bestehenden Modelle reagieren bereits in Ankernähe; eine allgemeine Zeitblindheit wurde nicht belegt.
+A preselected cohort of 847 known TRAIN clips, stratified by game and class, was used for diagnosis. In this cohort, frame 9 is closest to the event anchor. Existing models already respond near that anchor; the audit did not establish general temporal blindness.
 
-Ein Wechsel der ballnächsten Mannschaft ist kein gemessener Ballbesitzwechsel. Mit einer vorab festen 2-m-Konvention für zusätzliche Ballnähe und Gegnerdruck trat das Muster in 2 von 90 PASS-, 16 von 90 TACKLE- und 18 von 90 SHOT-Clips auf. Unbekannte Fälle wurden separat geführt. Das Signal überschneidet sich mit anderen Zielklassen und deckt nur einen Teil der TACKLE ab. Daraus wurde weder eine harte Entscheidungsregel noch ein neues Modell übernommen.
+A change in the team nearest the ball is not an observed possession change. With a predeclared 2 m convention for additional ball proximity and opponent pressure, the pattern appeared in 2 of 90 PASS clips, 16 of 90 TACKLE clips, and 18 of 90 SHOT clips. Unknown cases were tracked separately. The signal overlaps other target classes and covers only part of TACKLE. No hard decision rule or new model was adopted from it.
 
-## Wettbewerb und Auswahl-VALID
+## Competition and selection validation
 
-Die finale Abgabe verwendete SUM/Seed 42/Epoche 65 und MEAN/Seed 42/Epoche 37. Beide Modelle wurden auf allen 45 TRAIN-Spielen trainiert und mit den neun bekannten VALID-Spielen ausgewählt.
+The final submission used SUM/seed 42/epoch 65 and MEAN/seed 42/epoch 37. Both models trained on all 45 TRAIN games and used the nine known VALID games for selection.
 
-| Auswertung | SUM | MEAN | Feste Mischung |
+| Evaluation | SUM | MEAN | Fixed ensemble |
 | --- | ---: | ---: | ---: |
-| Bekannte Auswahl-VALID, BA | 77,6044 % | 76,8540 % | 76,6248 % |
+| Known selection VALID, BA | 77.6044% | 76.8540% | 76.6248% |
 
-Der Rückgang der Mischung auf diesen Auswahldaten wurde dokumentiert. Die Gewichte wurden nicht nachträglich angepasst. Die spätere Codabench-Abgabe 1033011 erreichte am 4. November 2026 **78,9445 % BA**, 57,2177 % Macro-F1 und 76,3094 % Accuracy. Dieser Plattformwert ist vom internen Entwicklungsvergleich und der Auswahl-VALID getrennt zu betrachten.
+The ensemble's decline on these selection data was recorded. Its weights were not adjusted afterward. Codabench submission 1033011 on November 4, 2026 later scored **78.9445% BA**, 57.2177% macro-F1, and 76.3094% accuracy. This platform score is separate from internal development and selection validation.
 
-| Klasse | Codabench-Recall |
+| Class | Codabench recall |
 | --- | ---: |
-| PASS | 78,2662 % |
-| TACKLE | 51,3018 % |
-| OUT | 91,8552 % |
-| HEADER | 75,4325 % |
-| THROW IN | 85,9694 % |
-| CROSS | 88,7608 % |
-| FREE KICK | 88,2353 % |
-| SHOT | 77,9570 % |
-| GOAL | 76,6667 % |
-| HIGH PASS | 75,0000 % |
+| PASS | 78.2662% |
+| TACKLE | 51.3018% |
+| OUT | 91.8552% |
+| HEADER | 75.4325% |
+| THROW IN | 85.9694% |
+| CROSS | 88.7608% |
+| FREE KICK | 88.2353% |
+| SHOT | 77.9570% |
+| GOAL | 76.6667% |
+| HIGH PASS | 75.0000% |
 
-Balanced Accuracy mittelt diese zehn Recalls gleichgewichtet. Im TRAIN gibt es 40.745 PASS-, aber nur 135 GOAL- und 64 HIGH-PASS-Clips. Wenige Treffer seltener Klassen können deshalb die Gesamtmetrik merklich verändern.
+Balanced accuracy weights these ten recalls equally. TRAIN contains 40,745 PASS clips, but only 135 GOAL and 64 HIGH PASS clips. A few correct predictions in a rare class can therefore noticeably change the overall metric.

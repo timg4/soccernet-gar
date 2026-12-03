@@ -1,15 +1,15 @@
-# Herkunft und externe Komponenten
+# Attribution and external components
 
-Die Trackingarchitektur und das ursprüngliche Trainingsverfahren stammen aus OpenSportsLib und dem Projekt zum Paper *Pixels or Positions: Benchmarking Modalities in Group Activity Recognition*.
+The tracking architecture and original training procedure come from OpenSportsLib and the project accompanying *Pixels or Positions: Benchmarking Modalities in Group Activity Recognition*.
 
-| Komponente | Referenz |
+| Component | Reference |
 | --- | --- |
 | OpenSportsLib | https://github.com/OpenSportsLab/opensportslib/tree/b2fe8f16a35336d93b1b0eabe1741bbbbc36cd68 |
-| Autorenimplementierung | https://github.com/drishyakarki/pixels_vs_positions |
+| Authors' implementation | https://github.com/drishyakarki/pixels_vs_positions |
 | Paper | https://arxiv.org/abs/2511.12606 |
 | SoccerNet-GAR | https://huggingface.co/datasets/OpenSportsLab/SoccerNet-GAR |
 | Challenge | https://github.com/SoccerNet/sn-gar-2027 |
 
-Dieses Repository enthält Adapter, Versuchs- und Prüfskripte sowie Dokumentation auf dieser Grundlage. Vorhandene Copyright- und Lizenzhinweise in Quellen bleiben erhalten. Die externen Komponenten und Daten haben ihre jeweiligen Nutzungsbedingungen; diese Datei ersetzt deren Lizenztexte nicht.
+This repository contains adapters, experiment and verification scripts, and documentation built on that work. Existing copyright and license notices in source files are preserved. External components and data have their own terms; this file does not replace their license texts.
 
-Trackingdaten, Videoclips und Modellgewichte werden nicht mit diesem Repository verteilt. Es wird hier keine zusätzliche projektweite Open-Source-Lizenz vergeben.
+Tracking data, videos, and model weights are not distributed with this repository. No additional repository-wide open-source license is granted here.

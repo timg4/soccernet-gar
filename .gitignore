@@ -41,9 +41,10 @@ Thumbs.db
 *.err
 
 # Local handoffs, personal infrastructure notes and historical execution logs.
-# Public architecture, setup and results live in README.md, docs/ and
-# TECHNISCHE_PIPELINE.md. Keep the original local records unchanged.
+# Public architecture, setup and results live in README.md and docs/.
+# Keep the original local records unchanged.
 CHAT_HANDOFF.md
+TECHNISCHE_PIPELINE.md
 ZUSAMMENARBEIT.md
 MUSICA_START.md
 STATUS.md

@@ -1,29 +1,29 @@
-# Einrichtung
+# Setup
 
-## Datenfreie Tests
+## Data-free tests
 
-Die Standardtests laufen mit Python 3.12 oder 3.13 unter Linux und Windows:
+The default tests run on Python 3.12 or 3.13, on Linux and Windows:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-`pytest.ini` benennt die ohne private Artefakte ausführbaren Testdateien ausdrücklich. Weitere Tests im Verzeichnis prüfen PyTorch-/PyG-Modelle, den Originaltrainer oder historische Replays. Sie sind nicht Teil dieses kurzen Checks. Ein grüner Standardtest ersetzt keinen GPU-Replay und bestätigt keinen Wettbewerbsscore.
+`pytest.ini` explicitly selects tests that run without private artifacts. Other tests cover PyTorch/PyG models, the original trainer, or historical prediction replays. They are separate from this check. Passing the default suite does not replace a GPU replay or confirm a competition score.
 
-`requirements-dev.txt` enthält Versionsbereiche für diese Tests. Es ist kein Lockfile der historischen Trainingsumgebung.
+`requirements-dev.txt` specifies dependency ranges for these tests. It is not a lockfile of the historical training environment.
 
-## Training vorbereiten
+## Training environment
 
-Die wissenschaftliche Referenz ist OpenSportsLib-Commit:
+The experiments use OpenSportsLib at this commit:
 
 ```text
 b2fe8f16a35336d93b1b0eabe1741bbbbc36cd68
 ```
 
-Die historischen GPU-Läufe verwendeten eine eigene Python-3.12-Umgebung mit PyTorch 2.12.1+cu130 und PyG 2.8.1. Die CUDA-/PyG-Installation muss zur eigenen Hardware passen. Eine bestehende Trainingsumgebung sollte nicht während eines laufenden Versuchs aktualisiert werden.
+Historical GPU runs used a dedicated Python 3.12 environment with PyTorch 2.12.1+cu130 and PyG 2.8.1. CUDA and PyG installations must match the hardware. Do not update an environment while an experiment is running in it.
 
-In einer separaten Umgebung den festgelegten Upstream-Checkout installieren:
+Install the pinned upstream checkout in a separate environment:
 
 ```bash
 git clone https://github.com/OpenSportsLab/opensportslib.git external/opensportslib
@@ -32,44 +32,44 @@ python -m pip install -e external/opensportslib
 python -m pip install -r requirements-dev.txt
 ```
 
-PyTorch/PyG anschließend nach dem Setup der festgelegten OpenSportsLib-Version einrichten und auf der tatsächlich vorgesehenen GPU prüfen. Der dortige Setup-Helfer kann den Torch-Stack ersetzen; die Installation gehört in eine eigene Umgebung. Der Trackingpfad und eine Videodecodierung müssen separat geprüft werden.
+Configure PyTorch/PyG using the setup instructions from that OpenSportsLib revision, then verify the installation on the intended GPU. The upstream setup helper can replace the Torch stack, so use a dedicated environment. Tracking integration and video decoding require separate checks.
 
-## Datensatz
+## Dataset
 
-SoccerNet-GAR erfordert eine Freigabe über [Hugging Face](https://huggingface.co/datasets/OpenSportsLab/SoccerNet-GAR). Zugangsdaten gehören ausschließlich in den persönlichen Credential Store. Keine Tokens in Konfigurationen, Skripte oder Git-Commits schreiben.
+SoccerNet-GAR requires approved access through [Hugging Face](https://huggingface.co/datasets/OpenSportsLab/SoccerNet-GAR). Keep credentials in the personal credential store. Do not put tokens in configuration files, scripts, or commits.
 
-Festgelegte Trackingrevision der bisherigen Versuche:
+The tracking revision used in the experiments is:
 
 ```text
 589eba2aaa71da6c3fda7c2e6396e9fd6610a369
 ```
 
-Erwartete extrahierte Struktur:
+Expected extracted layout:
 
 ```text
 tracking/
 ├── train/
 │   ├── train.json
-│   └── ... Tracking-Parquets
+│   └── ... tracking Parquets
 └── valid/
     ├── valid.json
-    └── ... Tracking-Parquets
+    └── ... tracking Parquets
 ```
 
-`scripts/download_tracking.py` kann einen Downloadplan erstellen, Archive bereitstellen und extrahieren. Sein erster Plan löst den Branch `tracking` auf und hält die Revision in `download-lock.json` fest. Für eine Reproduktion muss diese Revision mit dem oben genannten Stand übereinstimmen. Ein neuer Branchstand ist kein identischer Datensatz. Die Downloadfunktionen dieser Datei beschränken sich auf TRAIN und VALID.
+`scripts/download_tracking.py` can create a download plan, stage archives, and extract them. The initial plan resolves the `tracking` branch and records its revision in `download-lock.json`. Reproducing the experiments requires that revision to match the one above. A newer branch head is a different dataset version. This downloader is restricted to TRAIN and VALID.
 
 ```bash
 python scripts/download_tracking.py --output-root data --plan
-# Download-Lock und Freigabe prüfen, bevor Medien bereitgestellt werden.
+# Check the download lock and access approval before staging any media.
 ```
 
-Ein neuer Download ist nicht nötig, wenn die zugelassenen Daten schon vorhanden sind. Daten und erzeugte Laufartefakte sind von Git ausgeschlossen.
+Do not download the data again if an approved local copy already exists. Data and generated run artifacts are excluded from Git.
 
-## Konfiguration und Slurm
+## Configuration and Slurm
 
-`configs/upstream_tracking.yaml` ist die gesicherte ursprüngliche Referenz. Sie enthält einen fremden historischen Datenpfad und Loss-basierte Checkpointauswahl. Vor einem eigenen Lauf eine separate Konfiguration erzeugen; die Referenzdatei nicht überschreiben.
+`configs/upstream_tracking.yaml` preserves the original reference configuration. It includes a historical upstream data path and loss-based checkpoint selection. Generate a separate configuration for a new run rather than overwriting the reference.
 
-Beispiel für die reine Vorbereitung eines E01-Laufs, ohne GPU-Allokation oder Trainingsstart:
+For example, prepare an E01 run without allocating a GPU or starting training:
 
 ```bash
 python scripts/prepare_tracking_run.py \
@@ -80,16 +80,16 @@ python scripts/prepare_tracking_run.py \
   --selection-monitor balanced_accuracy
 ```
 
-Die Vorbereitung prüft Manifeste, Klassen und Spieltrennung. Eine Inhalts-/Zeitprüfung des Tracking und ein funktionierender GPU-Schritt bleiben eigene Kontrollen. E01 nutzt BA/max für die Checkpointauswahl; der Lernratenscheduler überwacht weiterhin den Validierungsverlust.
+Preparation checks manifests, classes, and game separation. Tracking contents, timestamps, and a working GPU step still require their own checks. E01 selects checkpoints by BA/max; the learning-rate scheduler continues to monitor validation loss.
 
-Für MUSICA existieren Slurm-Beispiele. `cluster/musica.env.example.sh` nach `cluster/musica.local.sh` kopieren und Account, Umgebung, Daten- und Laufpfade anpassen. Die lokale Datei bleibt unversioniert. Die Skripte sind an die dokumentierte Clusterumgebung gebunden; Partitionsnamen und Ressourcenanforderungen auf anderen Systemen anpassen.
+Slurm examples target MUSICA. Copy `cluster/musica.env.example.sh` to `cluster/musica.local.sh` and set the account, environment, data paths, and run directory. The local file stays untracked. Adapt partition names and resource requests for other systems.
 
-Historische Start-/Freeze-Skripte sind keine allgemeine Startanleitung. Einige erwarten bereits gebundene Artefakte und können Folgejobs einreichen. Vor einem Start das jeweilige Protokoll und vorhandene Claims prüfen. Der einfache `baseline`-Pfad in `cluster/submit.sh` bereitet standardmäßig die ursprüngliche Loss-Auswahl vor; er ist nicht automatisch das endgültige G04-Rezept.
+Historical launch and freeze scripts are not general setup commands. Some expect previously bound artifacts and can submit dependent jobs. Read the experiment protocol and existing claims before starting them. The simple `baseline` path in `cluster/submit.sh` defaults to the original loss-based selection; it does not automatically implement the final G04 recipe.
 
-## Reproduktion des endgültigen Paars
+## Reproducing the final pair
 
-Das abgegebene Paar verwendete Seed 42, SUM-Epoche 65 und MEAN-Epoche 37. Diese Epochen sind Ergebnisse der damaligen Auswahl und keine allgemein gültige feste Trainingsdauer. Gewichtedateien, Quellarchive und individuelle Manifeste werden hier nicht verteilt. Ein Checkout allein kann die identischen Vorhersagen deshalb nicht reproduzieren.
+The submitted pair used seed 42, SUM epoch 65, and MEAN epoch 37. These epochs are outcomes of the original selection procedure, not a prescribed training duration. Weights, frozen source archives, and individual run manifests are not distributed here. A checkout alone therefore cannot reproduce the exact predictions.
 
-Vor einer eigenen Auswertung vollständige Klassenvektoren semantisch ausrichten, SUM/MEAN-Operatoren beim Laden ausdrücklich setzen und die jeweiligen Eigenreplays prüfen. Die feste Fusion mittelt in Float64. Erst danach wird die Klasse ausgewählt. Original-SUM und MEAN verwenden bei Einzelreplays ihre native Klassenpriorität; das finale Paar löst exakte Gleichstände alphabetisch auf.
+Before evaluation, align full class vectors by semantic name, explicitly restore the correct SUM/MEAN operators, and verify each component against its own historical predictions. Fixed fusion averages in Float64 before selecting the class. Individual components retain their native class priority for exact ties; the final pair uses alphabetical tie priority.
 
-Testlabels sind weder für diese Einrichtung noch für technische Replays erforderlich. Neue Architekturvergleiche zunächst auf spielgetrennten TRAIN-Folds festlegen; die bereits verwendete offizielle VALID ist kein neuer unabhängiger Holdout.
+Test labels are not needed for setup or technical replays. Define new architecture comparisons on game-disjoint TRAIN folds. The previously used official VALID split is not a fresh independent holdout.

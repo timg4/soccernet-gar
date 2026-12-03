@@ -1,42 +1,42 @@
-# SoccerNet GAR mit Tracking und GIN
+# SoccerNet GAR with tracking and GIN
 
-Forschungscode zur Group Activity Recognition auf SoccerNet: Ein kurzer Ausschnitt mit Ball- und Spielerpositionen wird einer von zehn Fußballaktionen zugeordnet.
+Research code for group activity recognition on SoccerNet: classify a short sequence of ball and player positions into one of ten football actions.
 
-Der bisher beste übernommene Ansatz kombiniert zwei GIN-Modelle. Eines summiert die Nachbarnachrichten, das andere mittelt sie. Die vollständigen Klassenwahrscheinlichkeiten werden fest 50/50 gemischt. Diese Abgabe erreichte **78,9445 % Balanced Accuracy** auf Codabench, gegenüber 78,6355 % der dokumentierten Challenge-Baseline. Der Wert stammt aus Submission 1033011 vom 4. November 2026; er beschreibt keinen aktuellen Ranglistenplatz.
+The current approach combines two GIN models. One sums neighbor messages; the other averages them. Their full class probability vectors are averaged with fixed 50/50 weights. This submission scored **78.9445% balanced accuracy** on Codabench, compared with the documented challenge baseline of 78.6355%. The score is from submission 1033011 on November 4, 2026, not a live leaderboard result.
 
-## Modell
+## Model
 
 ```text
-16 Zeitpunkte × 23 Objektslots × 8 Merkmale
-    → Projektion 8 → 64
-    → 20 GIN-Schichten pro Zeitpunkt
-    → Mittelwert über die Knoten
-    → gelernte Zeitpositionskodierung und zeitliches Maximum
-    → Klassifikationskopf 64 → 64 → 10
-    → Softmax
+16 timepoints × 23 object slots × 8 features
+    → input projection 8 → 64
+    → 20 GIN layers per timepoint
+    → mean pooling over nodes
+    → learned temporal position encoding and temporal max pooling
+    → classification head 64 → 64 → 10
+    → softmax
 ```
 
-Die acht Merkmale sind x/y-Position, drei Ball-/Mannschaftsindikatoren, x/y-Verschiebung und Ballhöhe. Die Verschiebungen sind Differenzen zwischen abgetasteten Zeitpunkten, keine Geschwindigkeiten in m/s. Fehlende Objekte behalten die Platzhalter der ursprünglichen Implementierung.
+The eight features are x/y position, three ball/team indicators, x/y displacement, and ball height. Displacements are differences between sampled timepoints, not velocities in m/s. Missing objects retain the original implementation's sentinel values.
 
-Der Graph verbindet den Ball mit allen beobachteten Spielern und Spieler derselben Mannschaft anhand vorhandener taktischer Rollen. SUM und MEAN unterscheiden ausschließlich die Nachbaraggregation innerhalb der GIN-Schichten. Der räumliche Mittelwert und das zeitliche Maximum sind bei beiden gleich. Jedes Einzelmodell hat 180.510 Parameter.
+The graph connects the ball to every observed player and connects players within each team using available tactical roles. SUM and MEAN differ only in neighbor aggregation inside the GIN layers. Both use the same spatial mean pooling and temporal max pooling. Each model has 180,510 parameters.
 
-Die genaue Featureberechnung, Skalierung und Behandlung fehlender Werte steht in [TECHNISCHE_PIPELINE.md](TECHNISCHE_PIPELINE.md).
+See [Architecture](docs/ARCHITECTURE.md) for feature construction, scaling, missing values, and tensor shapes.
 
-## Ergebnisse
+## Results
 
-| Vergleich auf denselben spielgetrennten Entwicklungsfolds | Balanced Accuracy |
+| Model on the same game-disjoint development folds | Balanced accuracy |
 | --- | ---: |
-| Original-GIN mit SUM und BA-basierter Checkpointauswahl | 77,1285 % |
-| Original-GIN mit MEAN | 77,4491 % |
-| Feste 50/50-Mischung | **78,4834 %** |
+| Original GIN with SUM and BA-based checkpoint selection | 77.1285% |
+| Original GIN with MEAN | 77.4491% |
+| Fixed 50/50 ensemble | **78.4834%** |
 
-Die Mischung verbessert die interne BA um 1,3550 Prozentpunkte, bei positiven Differenzen in allen drei Folds. Bei zwei weiteren Seeds bleibt der gepoolte Gewinn positiv, fällt aber kleiner aus. TACKLE-Recall sinkt dabei in allen drei Seeds. Der Gesamtgewinn verbessert also nicht jede Klasse.
+The ensemble improves internal BA by 1.3550 percentage points, with positive differences in all three folds. The pooled gain remains positive but smaller with two additional seeds. TACKLE recall falls in all three seeds, so the overall gain does not extend to every class.
 
-Diese Entwicklungsergebnisse und der Codabench-Wert stammen aus unterschiedlichen Auswertungen. Die Entwicklungsspiele wurden wiederholt zur Forschung verwendet und sind kein neuer Holdout. Die [Versuchsbilanz](docs/RESULTS.md) enthält auch die verworfenen Erweiterungen.
+These development scores and the Codabench score come from different evaluations. The development games have been used repeatedly during research and are not a fresh holdout. The [experiment results](docs/RESULTS.md) also cover unsuccessful extensions.
 
-## Einstieg
+## Getting started
 
-Für die datenfreien Prüfungen reichen Python 3.12 oder 3.13 und die Entwicklungsabhängigkeiten:
+The data-free checks need Python 3.12 or 3.13 and the development dependencies:
 
 ```bash
 python -m venv .venv
@@ -46,26 +46,26 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Die Standardtests prüfen unter anderem Klassenausrichtung, feste Fusion, Metrikberechnung, Datenaufbereitung und die Geometrie-Diagnose an synthetischen Beispielen. Sie benötigen weder SoccerNet-Daten noch GPU oder Clusterzugang. Die GPU- und Originaltrainer-Prüfungen sind davon getrennt.
+The default tests cover class alignment, fixed fusion, metrics, data preparation, and geometry diagnostics using synthetic examples. They need no SoccerNet data, GPU, or cluster access. GPU integration and original-trainer regression checks are separate.
 
-Für Training werden der freigeschaltete SoccerNet-GAR-Datensatz, PyTorch/PyG und die festgelegte OpenSportsLib-Version benötigt. Anleitung und Grenzen: [Setup](docs/SETUP.md).
+Training requires approved SoccerNet-GAR access, PyTorch/PyG, and the pinned OpenSportsLib version. See [Setup](docs/SETUP.md).
 
-## Struktur
+## Repository layout
 
-| Verzeichnis | Inhalt |
+| Directory | Contents |
 | --- | --- |
-| `gar_models/` | Modelladapter, Aggregation, feste Fusion und Diagnosefunktionen |
-| `scripts/` | Datenaufbereitung, Versuche, Replays und Auswertung |
-| `tests/` | Datenfreie Prüfungen sowie zusätzliche Modell-/Trainerregressionen |
-| `configs/` | Gesicherte Upstream-Referenzkonfiguration |
-| `cluster/` | Slurm-Skripte und Beispiel für eine lokale Umgebungskonfiguration |
-| `research/` | Quellen und Vorlagen für die gemeinsame Sichtung |
-| `docs/` | Setup, Versuchsbilanz und Hinweise zur Weiterentwicklung |
+| `gar_models/` | Model adapters, aggregation, fixed fusion, and diagnostics |
+| `scripts/` | Data preparation, experiments, prediction replays, and evaluation |
+| `tests/` | Data-free checks and additional model/trainer regression tests |
+| `configs/` | Preserved upstream reference configuration |
+| `cluster/` | Slurm scripts and an example local environment configuration |
+| `research/` | Source notes and templates for inspecting tracking clips |
+| `docs/` | Architecture, setup, and experiment results |
 
-Dies ist ein Forschungsrepository, kein Paket mit einem einzigen Trainingsbefehl. Historische Versuchsskripte setzen teilweise lokale Manifeste, eingefrorene Quellarchive oder Gewichte voraus. Datensatzdateien, Videos, Gewichte, einzelne Trackingfälle und interne Ausführungsbelege werden nicht mitgeliefert. Die automatische Testsuite deckt deshalb bewusst den ohne diese Artefakte ausführbaren Teil ab.
+This is a research repository, not a package with a single training command. Some historical scripts require local manifests, frozen source archives, or weights. Dataset files, videos, weights, individual tracking examples, and internal execution records are not included. The default test suite covers the parts that run without those artifacts.
 
-## Bezug zur Baseline
+## Baseline and references
 
-Die ursprüngliche Architektur und der Trainer kommen aus [OpenSportsLib](https://github.com/OpenSportsLab/opensportslib/tree/b2fe8f16a35336d93b1b0eabe1741bbbbc36cd68). Grundlage ist [Pixels or Positions: Benchmarking Modalities in Group Activity Recognition](https://arxiv.org/abs/2511.12606). Challenge: [SoccerNet GAR2027](https://github.com/SoccerNet/sn-gar-2027), Wettbewerb: [Codabench](https://www.codabench.org/competitions/18326/).
+The original architecture and trainer come from [OpenSportsLib](https://github.com/OpenSportsLab/opensportslib/tree/b2fe8f16a35336d93b1b0eabe1741bbbbc36cd68), following [Pixels or Positions: Benchmarking Modalities in Group Activity Recognition](https://arxiv.org/abs/2511.12606). Challenge: [SoccerNet GAR2027](https://github.com/SoccerNet/sn-gar-2027). Competition: [Codabench](https://www.codabench.org/competitions/18326/).
 
-Das Repository ist ein eigener Forschungsstand auf dieser Basis. Herkunft und externe Komponenten sind in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) aufgeführt.
+This repository contains our experiments on that baseline. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and external components.
