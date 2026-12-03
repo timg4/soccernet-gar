@@ -4,6 +4,10 @@ Research code for group activity recognition on SoccerNet: classify a short sequ
 
 The current approach combines two GIN models. One sums neighbor messages; the other averages them. Their full class probability vectors are averaged with fixed 50/50 weights. This submission scored **78.9445% balanced accuracy** on Codabench, compared with the documented challenge baseline of 78.6355%. The score is from submission 1033011 on November 4, 2026, not a live leaderboard result.
 
+![Nine controlled experiments on game-disjoint folds; the fixed SUM/MEAN ensemble and BA-based checkpoint selection were adopted](docs/img/experiments.png)
+
+Every change was tested against a control on the same game-disjoint folds; negative results are kept in [docs/RESULTS.md](docs/RESULTS.md).
+
 ## Model
 
 ```text
